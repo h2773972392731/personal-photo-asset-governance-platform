@@ -1,0 +1,4 @@
+
+个人照片资产治理平台
+照片平台日常读取、隔离和恢复照片，走的是 Windows 已启用的 SMB 服务（TCP 445）。SSH（通常是 TCP 22）只是远程管理的一种方式，和照片平台的文件操作是两件事。
+Mac 用 photo_read 登录并挂载共享，网页容器通过 Docker 读取 /Users/zhuqy/PhotoReadMount

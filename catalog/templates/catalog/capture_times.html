@@ -1,0 +1,74 @@
+{% extends 'catalog/base.html' %}
+{% block title %}拍摄时间 · 照片资产治理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>拍摄时间</h1><p class="muted">查询已索引照片记录的拍摄时间。</p></div>
+  <form class="filter-form inventory-filter" method="get">
+    <div class="inventory-filter-field">
+      <label for="capture-folder">照片目录</label>
+      <div class="inventory-select capture-folder">
+        <select id="capture-folder" name="folder">
+          <option value="">全部已选目录</option>
+          {% for name in folders %}<option value="{{ name }}"{% if name == folder %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="inventory-filter-field">
+      <label for="capture-query">文件名或路径</label>
+      <input id="capture-query" type="search" name="q" value="{{ query }}">
+    </div>
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <button class="button secondary" type="submit">查询</button>
+  </form>
+</div>
+<nav class="metrics capture-metrics" aria-label="按拍摄时间状态筛选">
+  {% for key, label, count in cards %}
+    <a class="panel metric" href="?folder={{ folder|urlencode }}&amp;q={{ query|urlencode }}{% if key %}&amp;status={{ key }}{% endif %}"{% if key == status %} aria-current="true"{% endif %}>
+      <span>{{ label }}</span><strong>{{ count }}</strong>
+    </a>
+  {% endfor %}
+</nav>
+<section class="panel block">
+  {% if page.object_list %}
+    <div class="section-head"><h2>照片明细</h2><span class="muted">符合条件 {{ page.paginator.count }} 张</span></div>
+    <div class="scan-table-scroll">
+      <table class="capture-table">
+        <thead><tr><th scope="col">缩略图</th><th scope="col">文件名与路径</th><th scope="col">照片尺寸</th><th scope="col">文件大小</th><th scope="col">拍摄时间</th><th scope="col">状态</th></tr></thead>
+        <tbody>
+          {% for photo in page %}
+          <tr>
+            <td>{% if photo.sha256 %}
+              <button type="button" class="photo-frame capture-thumb" data-preview="{% url 'preview' photo.pk 'large' %}" data-caption="{{ photo.filename }}" aria-label="放大 {{ photo.filename }}">
+                <img loading="lazy" src="{% url 'preview' photo.pk 'thumb' %}" alt="">
+              </button>
+            {% else %}—{% endif %}</td>
+            <td><strong>{{ photo.filename }}</strong><div class="file-path">{{ photo.source }}/{{ photo.relative_path }}</div></td>
+            <td class="capture-size">
+              {% if photo.metadata.width and photo.metadata.height %}{{ photo.metadata.width }} × {{ photo.metadata.height }} px{% else %}—{% endif %}
+            </td>
+            <td class="capture-size">{{ photo.size|filesizeformat }}</td>
+            <td class="capture-date">
+              {% if photo.capture_local %}{% with capture=photo.capture_display %}<span{% if capture.offset %} title="时区偏移 {{ capture.offset }}"{% endif %}>{{ photo.capture_local }}</span>{% endwith %}
+              {% elif photo.capture_status == 'missing' %}未读取到
+              {% else %}<code>{{ photo.metadata.capture_time }}</code>{% endif %}
+            </td>
+            <td><span class="pill capture-state-{{ photo.capture_status }}">{{ photo.get_capture_status_display }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+    <nav class="pagination" aria-label="拍摄时间列表分页">
+      {% if page.has_previous %}<a class="button secondary" href="{% querystring page=page.previous_page_number %}">上一页</a>{% endif %}
+      <span>第 {{ page.number }} / {{ page.paginator.num_pages }} 页</span>
+      {% if page.has_next %}<a class="button secondary" href="{% querystring page=page.next_page_number %}">下一页</a>{% endif %}
+    </nav>
+    {% endif %}
+  {% elif not total %}
+    <p class="muted">该目录暂无已索引照片。</p>
+  {% else %}
+    <p class="muted">没有符合筛选条件的照片。</p>
+  {% endif %}
+</section>
+{% endblock %}

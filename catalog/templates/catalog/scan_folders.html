@@ -1,0 +1,56 @@
+{% extends 'catalog/base.html' %}
+{% block title %}选择照片目录 · 照片资产治理{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'dashboard' %}">← 盘点总览</a>
+<div class="page-head"><div><h1>选择照片目录</h1><p class="muted">添加多个目录后，可在盘点总览发起一次扫描。所选目录包含其子目录。</p></div></div>
+<div class="dashboard-grid">
+  <section class="panel block folder-browser">
+    <div class="section-head">
+      <h2>Windows 共享目录</h2>
+      {% if directory %}<a class="button secondary folder-up" href="?directory={{ parent|urlencode:'' }}">↑ 上一级</a>{% endif %}
+    </div>
+    <p class="folder-location">
+      <span class="source-folder-icon" aria-hidden="true"></span>
+      <span><a href="{% url 'scan_folders' %}">SHARED_RESOURCES</a>{% if directory %} / {{ directory }}{% endif %}</span>
+    </p>
+    {% if error %}<p class="notice warning">{{ error }}</p>{% else %}
+    <form method="post">
+      {% csrf_token %}
+      {% if directory %}
+      <label class="folder-current">
+        <input type="checkbox" name="folder" value="{{ directory }}">
+        <span>选择当前目录</span>
+      </label>
+      {% endif %}
+      {% if children %}
+      <ul class="source-list folder-rows">
+        {% for label, path in children %}
+          <li>
+            <input type="checkbox" name="folder" value="{{ path }}" aria-label="选择 {{ label }}">
+            <a href="?directory={{ path|urlencode:'' }}">
+              <span class="source-folder-icon" aria-hidden="true"></span>
+              <span class="folder-name">{{ label }}</span>
+              <span class="folder-chevron" aria-hidden="true"></span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted folder-empty">当前目录没有可选的子目录。</p>
+      {% endif %}
+      {% if directory or children %}
+      <div class="folder-actions"><button type="submit" class="button">添加所选目录</button></div>
+      {% endif %}
+    </form>
+    {% endif %}
+  </section>
+  <section class="panel block">
+    <h2>已选目录</h2>
+    <ul class="source-list">
+      {% for folder in folders %}
+        <li><form method="post">{% csrf_token %}{{ folder }} <button class="text-button" name="remove" value="{{ folder }}">移出扫描范围</button></form></li>
+      {% empty %}<li>尚未选择照片目录。</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

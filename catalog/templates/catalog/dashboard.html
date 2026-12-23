@@ -1,0 +1,83 @@
+{% extends 'catalog/base.html' %}
+{% block title %}盘点总览 · 照片资产治理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>盘点总览</h1><p class="muted">扫描照片目录、查看重复组并保存审核决定。</p></div>
+  {% if sources and not active %}
+    <form class="scan-actions" method="post" action="{% url 'start_scan' %}">
+      {% csrf_token %}
+      <button class="button" type="submit" name="mode" value="incremental">{% if latest %}增量扫描{% else %}开始扫描{% endif %}</button>
+      <button class="button secondary" type="submit" name="mode" value="full">全量扫描</button>
+    </form>
+  {% endif %}
+</div>
+<div class="metrics">
+  <a class="panel metric" href="{% url 'inventory' %}"><span>已索引照片</span><strong>{{ photo_count }}</strong><span class="metric-link">浏览照片 →</span></a>
+  <a class="panel metric" href="{% url 'duplicates' %}"><span>完全重复组</span><strong>{{ group_count }}</strong><span class="metric-link">进入审核 →</span></a>
+  <a class="panel metric" href="{% url 'issues' %}"><span>扫描异常</span><strong>{{ issue_count }}</strong><span class="metric-link">查看异常 →</span></a>
+</div>
+<div class="dashboard-grid">
+  <section class="panel block"{% if latest.status == 'queued' or latest.status == 'running' %} data-scan-status="{% url 'scan_status' latest.pk %}"{% endif %}>
+    <div class="section-head"><h2>最近一次扫描</h2>{% if latest %}<span class="pill" data-scan-label>{{ latest.get_status_display }}</span>{% endif %}</div>
+    {% if latest %}
+      <dl class="facts">
+        <div><dt>扫描方式</dt><dd>{{ latest.get_mode_display }}</dd></div>
+        <div><dt>已盘点照片</dt><dd data-scan-count>{{ latest.photos_seen }}</dd></div>
+        <div><dt>完整读取</dt><dd><span data-scan-hashed>{{ latest.hashed_files }}</span> 个文件</dd></div>
+        <div><dt>当前目录</dt><dd data-scan-path>{{ latest.current_path|default:'—' }}</dd></div>
+        <div><dt>启动时间</dt><dd>{{ latest.created_at|date:'Y-m-d H:i' }}</dd></div>
+      </dl>
+      {% if latest.detail %}<p class="notice warning">{{ latest.detail }}</p>{% endif %}
+      {% if latest.status == 'running' or latest.status == 'queued' %}
+        <form method="post" action="{% url 'change_scan' latest.pk 'pause' %}">{% csrf_token %}<button class="button secondary" type="submit" {% if latest.pause_requested %}disabled{% endif %}>{% if latest.pause_requested %}正在暂停{% else %}暂停扫描{% endif %}</button></form>
+      {% elif latest.status == 'paused' %}
+        <form method="post" action="{% url 'change_scan' latest.pk 'resume' %}">{% csrf_token %}<button class="button" type="submit">继续扫描</button></form>
+      {% endif %}
+    {% else %}<p class="muted">还没有扫描记录。</p>{% endif %}
+  </section>
+  <section class="panel block">
+    <div class="section-head"><h2>照片来源</h2><span class="pill">只读</span></div>
+    {% if folder_picker %}
+    {% if folders %}
+    <ul class="source-list selected-source-list">
+      {% for folder in folders %}
+        <li><span class="source-folder-icon" aria-hidden="true"></span><span>{{ folder }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">尚未选择照片目录。</p>
+    {% endif %}
+    <div class="source-actions">
+      <a class="button secondary" href="{% url 'scan_folders' %}">选择照片目录</a>
+    </div>
+    {% else %}
+    <ul class="source-list">
+      {% for source in sources %}<li><a href="{% url 'inventory' %}?source={{ source|urlencode }}">{{ source }}</a></li>
+      {% empty %}<li class="muted">当前还没有配置来源目录。</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% if scan_measurements %}
+<section class="panel block scan-history">
+  <div class="section-head"><h2>扫描测速记录</h2></div>
+  <p class="muted">完整读取统计成功计算 SHA-256 的文件，包含已匹配的附属文件。耗时包含目录遍历、读取元数据和写入索引。</p>
+  <div class="scan-table-scroll">
+    <table class="scan-table">
+      <thead><tr><th scope="col">扫描</th><th scope="col">耗时</th><th scope="col">盘点</th><th scope="col">平均速度</th><th scope="col">完整读取</th><th scope="col">读取量</th></tr></thead>
+      <tbody>
+        {% for job in scan_measurements %}
+        <tr>
+          <th scope="row">{{ job.get_mode_display }} <small>{{ job.created_at|date:'m-d H:i:s' }}{% if job.detail %} · 来源异常{% endif %}</small></th>
+          <td>{{ job.duration_seconds|floatformat:1 }} 秒</td><td>{{ job.photos_seen }} 张</td>
+          <td>{{ job.photos_per_second|floatformat:1 }} 张/秒</td>
+          <td>{{ job.hashed_files }} 个文件</td><td>{{ job.hashed_bytes|filesizeformat }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+

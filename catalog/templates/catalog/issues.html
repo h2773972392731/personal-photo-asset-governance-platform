@@ -1,0 +1,16 @@
+{% extends 'catalog/base.html' %}
+{% block title %}扫描异常 · 照片资产治理{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>扫描异常</h1><p class="muted">查看需要检查的来源目录和照片。</p></div></div>
+<section class="panel block issues-block">
+  <h2>目录与文件访问 · {{ scan_issues.paginator.count }}</h2>
+  <ul class="issue-list">{% for issue in scan_issues %}<li><strong>{{ issue.source }}/{{ issue.relative_path }}</strong><span>{{ issue.reason }}</span></li>{% empty %}<li class="muted">最近一次扫描没有访问异常。</li>{% endfor %}</ul>
+  {% include 'catalog/pagination.html' with page=scan_issues page_key='scan_page' %}
+</section>
+<section class="panel block issues-block">
+  <h2>元数据与附属文件 · {{ page.paginator.count }}</h2>
+  <ul class="issue-list">{% for photo in page %}<li><strong>{{ photo.source }}/{{ photo.relative_path }}</strong><span>{{ photo.issue }}</span></li>{% empty %}<li class="muted">没有待检查的照片。</li>{% endfor %}</ul>
+  {% include 'catalog/pagination.html' with page=page %}
+</section>
+{% endblock %}
+

@@ -1,0 +1,20 @@
+{% extends 'catalog/base.html' %}
+{% block title %}登录 · 照片资产治理{% endblock %}
+{% block content %}
+<section class="panel login-panel">
+  <h1>登录审核台</h1>
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label for="{{ form.username.id_for_label }}">用户名</label>
+    {{ form.username }}
+    {{ form.username.errors }}
+    <label for="{{ form.password.id_for_label }}">密码</label>
+    {{ form.password }}
+    {{ form.password.errors }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="button" type="submit">登录</button>
+  </form>
+</section>
+{% endblock %}
+

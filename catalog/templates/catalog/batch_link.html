@@ -1,0 +1,4 @@
+<span class="batch-link">
+  <a href="{% url 'operation_detail' item.pk %}">批次 {{ item.pk }} · {{ item.get_kind_display }}</a>
+  <span class="pill batch-status-{{ item.status }}">{{ item.get_status_display }}</span>
+</span>

@@ -1,0 +1,35 @@
+services:
+  web:
+    environment:
+      PHOTO_HTTPS: "1"
+      PHOTO_OPERATION_ROOTS: ${PHOTO_OPERATION_ROOTS:?请配置 Windows 操作目录映射}
+  executor:
+    build: .
+    restart: unless-stopped
+    command: [python, manage.py, smb_worker]
+    environment:
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY:?请配置 PHOTO_SECRET_KEY}
+      PHOTO_OPERATION_ROOTS: ${PHOTO_OPERATION_ROOTS:?请配置 Windows 操作目录映射}
+      POSTGRES_HOST: db
+      POSTGRES_DB: photos
+      POSTGRES_USER: photos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请配置 POSTGRES_PASSWORD}
+    secrets:
+      - photo_smb
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      web:
+        condition: service_healthy
+  nginx:
+    ports: !override
+      - "${PHOTO_HTTPS_BIND_IP:?请配置 Debian 局域网 IP}:${PHOTO_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${PHOTO_TLS_CERT_FILE:?请配置 TLS 证书文件}:/run/tls/cert.pem:ro
+      - ${PHOTO_TLS_KEY_FILE:?请配置 TLS 私钥文件}:/run/tls/key.pem:ro
+
+secrets:
+  photo_smb:
+    file: ${PHOTO_SMB_CREDENTIALS_FILE:?请配置操作账号凭据文件}
