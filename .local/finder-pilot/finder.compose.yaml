@@ -1,0 +1,34 @@
+x-share: &share
+  type: bind
+  source: ${PHOTO_SOURCE_DIR:?请在 .env 中设置 PHOTO_SOURCE_DIR}
+  target: /windows-share
+  read_only: true
+  bind:
+    create_host_path: false
+services:
+  web:
+    image: photo-governance-windows-pilot-web:latest
+    environment:
+      PHOTO_FOLDER_ROOT: /windows-share
+      PHOTO_OPERATIONS_FOLLOW_SELECTION: "1"
+      PHOTO_ALLOW_WHOLE_GROUP_ISOLATION: "1"
+      PHOTO_OPERATION_ROOTS: ${PHOTO_PILOT_OPERATION_ROOTS:?请配置照片操作目录}
+      PHOTO_LEGACY_QUARANTINES: '["测试照片/隔离区-18082"]'
+      PHOTO_FINDER_LINKS: "1"
+      PHOTO_EXECUTION_ENABLED: "0"
+      PHOTO_SESSION_COOKIE: finder18082_session
+      PHOTO_CSRF_COOKIE: finder18082_csrf
+    volumes: !override
+      - ./catalog:/app/catalog:ro
+      - ./config:/app/config:ro
+      - preview-data:/var/lib/photo-governance
+      - *share
+  worker:
+    image: photo-governance-windows-pilot-worker:latest
+    environment:
+      PHOTO_FOLDER_ROOT: /windows-share
+    volumes: !override
+      - ./catalog:/app/catalog:ro
+      - ./config:/app/config:ro
+      - preview-data:/var/lib/photo-governance
+      - *share

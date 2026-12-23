@@ -1,0 +1,7 @@
+<dl class="facts compact">
+  {% with capture=photo.capture_display %}<div><dt>拍摄时间</dt><dd{% if capture.offset %} title="时区偏移 {{ capture.offset }}"{% endif %}>{{ capture.text|default:'未读取到' }}</dd></div>{% endwith %}
+  {% if photo.metadata.width and photo.metadata.height %}<div><dt>分辨率</dt><dd>{{ photo.metadata.width }} × {{ photo.metadata.height }}</dd></div>{% endif %}
+  {% if photo.metadata.format %}<div><dt>格式</dt><dd>{{ photo.metadata.format }}</dd></div>{% endif %}
+  <div><dt>大小</dt><dd>{{ photo.size|filesizeformat }}</dd></div>
+</dl>
+

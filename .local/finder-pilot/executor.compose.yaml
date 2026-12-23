@@ -1,0 +1,32 @@
+services:
+  web:
+    environment:
+      PHOTO_EXECUTION_ENABLED: "1"
+  executor:
+    image: photo-governance-windows-pilot-executor:latest
+    restart: unless-stopped
+    command: [python, manage.py, smb_worker]
+    environment:
+      PHOTO_OPERATIONS_FOLLOW_SELECTION: "1"
+      PHOTO_ALLOW_WHOLE_GROUP_ISOLATION: "1"
+      PHOTO_OPERATION_ROOTS: ${PHOTO_PILOT_OPERATION_ROOTS:?请配置照片操作目录}
+      PHOTO_CREATE_QUARANTINE: "1"
+      PHOTO_LEGACY_QUARANTINES: '["测试照片/隔离区-18082"]'
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY}
+      POSTGRES_HOST: db
+      POSTGRES_DB: photos
+      POSTGRES_USER: photos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./catalog:/app/catalog:ro
+      - ./config:/app/config:ro
+    secrets:
+      - photo_smb
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      web:
+        condition: service_healthy
+secrets:
+  photo_smb:
+    file: ${PHOTO_SMB_CREDENTIALS_FILE:?请指定专用 SMB 操作账号文件}

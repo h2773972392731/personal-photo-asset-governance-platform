@@ -1,0 +1,37 @@
+{
+  "initial": {
+    "status": "complete",
+    "detail": "",
+    "seen": 536,
+    "elapsed": 82.47359,
+    "scan_issues": 0,
+    "photos": 536,
+    "photo_issues": 34,
+    "reasons": {
+      "Live Photo 缺少唯一匹配的视频": 34
+    },
+    "groups": 64,
+    "job_id": 1
+  },
+  "incremental": {
+    "status": "complete",
+    "detail": "",
+    "seen": 536,
+    "elapsed": 1.891638,
+    "scan_issues": 0,
+    "photos": 536,
+    "photo_issues": 34,
+    "reasons": {
+      "Live Photo 缺少唯一匹配的视频": 34
+    },
+    "groups": 64,
+    "job_id": 2
+  },
+  "previews": [
+    ".jpg",
+    ".png",
+    ".heic"
+  ],
+  "source_checked": 561,
+  "source_changes": 0
+}

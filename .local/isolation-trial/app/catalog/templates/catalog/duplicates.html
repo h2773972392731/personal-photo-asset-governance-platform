@@ -1,0 +1,28 @@
+{% extends 'catalog/base.html' %}
+{% block title %}完全重复 · 照片资产治理{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if exercise %}演示照片{% else %}完全重复{% endif %}</h1><p class="muted">按文件内容和附属文件分组，共 {{ page.paginator.count }} 组。</p></div>{% if exercise %}<a class="button secondary" href="{% url 'operation_batches' %}">返回操作批次</a>{% elif sources %}
+  <form class="filter-form inventory-filter" method="get">
+    <div class="inventory-filter-field">
+      <label for="duplicate-source">照片来源</label>
+      <div class="inventory-select">
+        <select id="duplicate-source" name="source">
+          <option value="">全部来源</option>
+          {% for key in sources %}<option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ key }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <button class="button secondary" type="submit">查看</button>
+  </form>
+{% endif %}</div>
+<div class="photo-grid">
+  {% for group in page %}
+    <a class="panel photo-card" href="{% if exercise %}{% url 'exercise_review' group.asset_digest %}{% else %}{% url 'review_exact' group.asset_digest %}{% endif %}{% if source %}?source={{ source|urlencode }}{% endif %}">
+      <div class="photo-frame"><img loading="lazy" src="{% url 'preview' group.preview_id 'thumb' %}" alt="{{ group.sample_path }}"></div>
+      <div class="card-body"><div class="card-title"><strong>{{ group.photo_count }} 份</strong>{% if group.has_review %}<span class="pill">有审核记录</span>{% endif %}</div><p class="file-path">{{ group.sample_path }}</p></div>
+    </a>
+  {% empty %}<div class="panel empty"><p>目前没有发现完全重复的照片。</p><a href="{% url 'dashboard' %}">返回盘点总览</a></div>{% endfor %}
+</div>
+{% include 'catalog/pagination.html' with page=page keep_source=True %}
+{% endblock %}
+

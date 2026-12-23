@@ -1,0 +1,71 @@
+x-read-share: &read-share
+  type: bind
+  source: /Users/zhuqy/PhotoReadMount
+  target: /windows-share
+  read_only: true
+  bind:
+    create_host_path: false
+
+x-operation-settings: &operation-settings
+  PHOTO_ALLOW_WHOLE_GROUP_ISOLATION: "1"
+  PHOTO_OPERATIONS_FOLLOW_SELECTION: "1"
+  PHOTO_OPERATION_ROOTS: ${PHOTO_TRIAL_OPERATION_ROOTS:?请配置试用隔离区}
+  PHOTO_LEGACY_QUARANTINES: '["测试照片/隔离区-18082/试用-18083"]'
+
+services:
+  web:
+    build: !reset null
+    image: photo-governance-windows-pilot-web:latest
+    environment:
+      <<: *operation-settings
+      PHOTO_FOLDER_ROOT: /windows-share
+      PHOTO_FINDER_LINKS: "1"
+      PHOTO_EXECUTION_ENABLED: "1"
+      PHOTO_SHARED_PREVIEW_DIR: /shared-preview-data/previews
+      PHOTO_SESSION_COOKIE: isolation18083_session
+      PHOTO_CSRF_COOKIE: isolation18083_csrf
+    volumes:
+      - *read-share
+      - ./catalog:/app/catalog:ro
+      - ./config:/app/config:ro
+      - original-preview-data:/shared-preview-data:ro
+  worker:
+    build: !reset null
+    image: photo-governance-windows-pilot-worker:latest
+    environment:
+      PHOTO_FOLDER_ROOT: /windows-share
+    volumes:
+      - *read-share
+      - ./catalog:/app/catalog:ro
+      - ./config:/app/config:ro
+  executor:
+    image: photo-governance-windows-pilot-executor:latest
+    restart: unless-stopped
+    command: [python, manage.py, smb_worker]
+    environment:
+      <<: *operation-settings
+      PHOTO_CREATE_QUARANTINE: "1"
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY}
+      POSTGRES_HOST: db
+      POSTGRES_DB: photos
+      POSTGRES_USER: photos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./catalog:/app/catalog:ro
+      - ./config:/app/config:ro
+    secrets:
+      - photo_smb
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      web:
+        condition: service_healthy
+
+secrets:
+  photo_smb:
+    file: ${PHOTO_SMB_CREDENTIALS_FILE:?请指定 SMB 操作账号文件}
+
+volumes:
+  original-preview-data:
+    external: true
+    name: photo-governance-finder-pilot_preview-data

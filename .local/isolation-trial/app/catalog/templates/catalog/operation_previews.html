@@ -1,0 +1,15 @@
+{% extends 'catalog/base.html' %}
+{% block title %}操作批次 · 照片资产治理{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>操作批次</h1><p class="muted">根据你的审核决定预览拟隔离文件。当前实例为只读试扫。</p></div><span class="pill">只读预览</span></div>
+<section class="panel block">
+  <ul class="issue-list">
+    {% for review in page %}
+      <li><strong><a href="{% url 'isolation_preview' review.pk %}">预览 {{ review.removed_ids|length }} 个拟隔离资产</a></strong><span>审核时间 {{ review.updated_at|date:'Y-m-d H:i:s' }}</span></li>
+    {% empty %}
+      <li>保存去留决定后，可以在这里查看操作清单。<a href="{% url 'duplicates' %}">前往重复审核</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% include 'catalog/pagination.html' with page=page %}
+{% endblock %}

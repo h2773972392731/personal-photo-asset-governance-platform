@@ -1,0 +1,67 @@
+{% extends 'catalog/base.html' %}
+{% load static %}
+{% block title %}批次 {{ batch.pk }} · 照片资产治理{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'operation_batches' %}">← 操作批次</a>
+<div class="page-head"><div><h1>{{ batch.get_kind_display }}批次 {{ batch.pk }}</h1><p class="muted">{{ file_count }} 个文件 · {{ total_bytes|filesizeformat }}{% if batch.parent %} · <a href="{% url 'operation_detail' batch.parent.pk %}">原隔离批次 {{ batch.parent.pk }}</a>{% endif %}</p></div><span class="pill">{{ batch.get_status_display }}</span></div>
+{% if configuration_error %}<p class="notice warning">{{ configuration_error }}</p>{% endif %}
+{% if batch.kind == 'isolate' and not batch.retained %}
+<p class="notice warning">整组隔离 · 保留 0 份。确认后，清单中的照片和附属文件将移入隔离区，可从此批次恢复。</p>
+{% endif %}
+{% if retained_path %}
+<section class="panel block issues-block">
+  <h2>保留的照片</h2>
+  {% if retained_photo %}
+    <img loading="lazy" width="220" style="max-width:100%;height:auto" src="{% url 'preview' retained_photo.pk 'thumb' %}" alt="{{ retained_photo.filename }}">
+    <p><a href="{% url 'preview' retained_photo.pk 'full' %}" target="_blank" rel="noopener">新窗口查看完整图</a></p>
+  {% else %}<p>保留照片索引已变化，请核对原文件。</p>{% endif %}
+  <p class="file-path">{% include 'catalog/smb_link.html' with path=retained_path only %}</p>
+</section>
+{% endif %}
+{% if not execution_enabled %}<p class="notice warning">当前可审核照片并生成隔离清单。配置 Windows 操作账号后可确认移动。</p>{% endif %}
+{% if batch.detail %}<p class="notice warning" role="status">{{ batch.detail }}</p>{% endif %}
+<section class="panel block issues-block"{% if batch.status == 'queued' or batch.status == 'running' %} data-operation-status="{% url 'operation_status' batch.pk %}"{% endif %}>
+  <div class="section-head"><h2>文件清单</h2><span class="pill"><span data-operation-done>{{ done_count }}</span> / {{ file_count }} 已核实</span></div>
+  {% if finder_trial or retained_path or not batch.retained %}<p class="muted">悬停带下划线的路径可预览照片，单击可复制 SMB 链接。</p>{% endif %}
+  <ul class="issue-list">
+    {% for item, source_path, destination, source_smb, destination_smb in paths %}
+      <li><strong>{{ item.relative_path }}</strong>
+      {% if source_smb %}<span>来源 · {{ source_smb.label }}</span>
+        {% if destination_smb %}<span>{% if batch.kind == 'isolate' %}隔离路径{% else %}目标路径{% endif %} · {% include 'catalog/smb_link.html' with path=destination_smb only %}{% if item.pk in superseded_items %}（已有后续操作）{% elif item.status != 'done' %}（待核实）{% endif %}</span>{% endif %}
+      {% else %}<span>{{ source_path }}</span>{% if destination %}<span>目标 {{ destination }}</span>{% endif %}{% endif %}<span>{{ item.source }} · {{ item.size|filesizeformat }} · {{ item.get_status_display }}{% if item.detail %} · {{ item.detail }}{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="panel block issues-block">
+  <h2>审批与保留副本</h2>
+  <dl class="facts">
+    <div><dt>发起人</dt><dd>{{ batch.created_by }}</dd></div>
+    {% if batch.approved_by %}<div><dt>审批</dt><dd>{{ batch.approved_by }} · {{ batch.approved_at|date:'Y-m-d H:i:s' }}</dd></div>{% endif %}
+    {% if retained_paths %}
+      {% for path in retained_paths %}<div><dt>保留文件</dt><dd>{% include 'catalog/smb_link.html' with path=path only %}</dd></div>{% endfor %}
+    {% else %}{% for file in batch.retained %}<div><dt>保留文件</dt><dd>{{ file.source }}/{{ file.relative_path }}</dd></div>{% endfor %}{% endif %}
+  </dl>
+  <div class="operation-actions">
+    {% if batch.status == 'draft' %}
+      {% if not configuration_error and execution_enabled %}
+      <form method="post" action="{% url 'operation_change' batch.pk 'approve' %}">{% csrf_token %}
+        {% if batch.kind == 'purge' or not batch.retained and batch.kind == 'isolate' %}<label for="batch-confirmation">输入批次编号 {{ batch.pk }} 确认</label> <input type="text" id="batch-confirmation" name="confirmation" inputmode="numeric" required>{% endif %}
+        <button class="button" type="submit">确认{% if batch.kind == 'isolate' and not batch.retained %}整组{% endif %}{{ batch.get_kind_display }}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{% url 'operation_change' batch.pk 'cancel' %}">{% csrf_token %}<button class="button secondary" type="submit">取消草稿</button></form>
+    {% endif %}
+    {% if batch.retryable and not next_batch %}<form method="post" action="{% url 'operation_change' batch.pk 'retry' %}">{% csrf_token %}<button class="button secondary" type="submit">复核并重试</button></form>{% endif %}
+    {% if next_batch %}<a class="button secondary" href="{% url 'operation_detail' next_batch.pk %}">查看{{ next_batch.get_kind_display }}批次 {{ next_batch.pk }}</a>
+    {% elif not configuration_error %}
+      {% if can_restore %}<form method="post" action="{% url 'operation_followup' batch.pk 'restore' %}">{% csrf_token %}<button class="button secondary" type="submit">预览恢复</button></form>{% endif %}
+      {% if can_purge %}<form method="post" action="{% url 'operation_followup' batch.pk 'purge' %}">{% csrf_token %}<button class="button secondary" type="submit">预览永久删除</button></form>{% endif %}
+    {% endif %}
+  </div>
+</section>
+{% if retained_paths or not batch.retained %}
+  <div id="smb-hover" popover="manual" hidden aria-hidden="true"></div>
+  <div id="smb-feedback" role="status" aria-live="polite"></div>
+  <script defer src="{% static 'catalog/smb-links.js' %}?v=3"></script>
+{% endif %}
+{% endblock %}

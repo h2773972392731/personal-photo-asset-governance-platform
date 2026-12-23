@@ -1,0 +1,41 @@
+{% extends 'catalog/base.html' %}
+{% block title %}{% if processed %}已处理照片{% else %}照片索引{% endif %} · 照片资产治理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if processed %}已处理照片{% else %}照片索引{% endif %}</h1><p class="muted">{{ page.paginator.count }} 张照片{% if processed %} · 重复副本已完成永久删除{% endif %}</p></div>
+  {% if sources or processed %}
+  <form class="filter-form inventory-filter" method="get">
+    {% if processed %}
+    <div class="inventory-filter-field">
+      <label for="query">文件名或路径</label>
+      <input id="query" type="search" name="q" value="{{ query }}">
+    </div>
+    {% endif %}
+    {% if sources %}
+    <div class="inventory-filter-field">
+      <label for="source">照片来源</label>
+      <div class="inventory-select">
+        <select name="source" id="source">
+          <option value=""{% if not source %} selected{% endif %}>全部来源</option>
+          {% for key in sources %}
+          <option value="{{ key }}"{% if key == source %} selected{% endif %}>{{ key }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    {% endif %}
+    <button class="button secondary" type="submit">查看</button>
+  </form>
+  {% endif %}
+</div>
+<div class="photo-grid">
+  {% for photo in page %}
+  <article class="panel photo-card">
+    {% if photo.sha256 %}<button class="photo-frame" type="button" data-preview="{% url 'preview' photo.pk 'large' %}" data-caption="{{ photo.source }}/{{ photo.relative_path }}" aria-label="放大 {{ photo.filename }}"><img loading="lazy" src="{% url 'preview' photo.pk 'thumb' %}" alt="{{ photo.filename }}"></button>{% else %}<div class="photo-frame no-preview">预览不可用</div>{% endif %}
+    <div class="card-body"><h2 class="filename">{{ photo.filename }}</h2><p class="file-path">{{ photo.source }}/{{ photo.relative_path }}</p>{% include 'catalog/metadata.html' %}{% if photo.isolation_batch_id %}<p>{% if perms.catalog.approve_photo_operations %}<a href="{% url 'operation_detail' photo.isolation_batch_id %}">隔离批次 {{ photo.isolation_batch_id }}</a> · <a href="{% url 'operation_detail' photo.purge_batch_id %}">永久删除批次 {{ photo.purge_batch_id }}</a>{% else %}隔离批次 {{ photo.isolation_batch_id }}{% endif %}</p>{% endif %}{% if photo.issue %}<p class="muted">{{ photo.issue }}</p>{% endif %}</div>
+  </article>
+  {% empty %}<div class="panel empty"><p>{% if processed %}没有符合条件的已处理照片。{% else %}当前范围还没有索引到照片。{% endif %}</p><a href="{% url 'dashboard' %}">返回盘点总览</a></div>{% endfor %}
+</div>
+{% include 'catalog/pagination.html' with page=page keep_source=True %}
+{% endblock %}
+

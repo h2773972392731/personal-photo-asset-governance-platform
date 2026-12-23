@@ -1,0 +1,44 @@
+{% extends 'catalog/base.html' %}
+{% block title %}审核重复照片 · 照片资产治理{% endblock %}
+{% block content %}
+<a class="back-link" href="{% if exercise %}{% url 'exercise_duplicates' %}{% else %}{% url 'duplicates' %}?source={{ source|urlencode }}{% endif %}">← {% if exercise %}演示照片{% else %}完全重复{% endif %}</a>
+<div class="page-head"><div><h1>审核这组照片</h1><p class="muted">{% if source %}{{ source }} · {% endif %}共 {{ photos|length }} 份。{% if allow_whole_group %}可以逐张选择，也可以整组隔离。{% else %}勾选拟隔离的照片，至少保留一份。{% endif %}</p></div>{% if saved %}<span class="pill">已保存</span>{% endif %}</div>
+{% if stale %}<p class="notice warning" role="status">组内文件有变化，请重新审核。</p>{% endif %}
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if allow_whole_group %}<p class="notice">18083 试用。批次确认后会移动 Windows 原文件。</p>{% endif %}
+<form method="post" data-review{% if allow_whole_group %} data-allow-whole-group{% endif %}>
+  {% csrf_token %}
+  <input type="hidden" name="revision" value="{{ revision }}">
+  <div class="photo-grid review-grid">
+  {% for photo in photos %}
+    <article class="panel photo-card" data-photo-card>
+      <button class="photo-frame" type="button" data-preview="{% url 'preview' photo.pk 'large' %}" data-caption="{{ photo.source }}/{{ photo.relative_path }}" aria-label="放大 {{ photo.filename }}"><img loading="lazy" src="{% url 'preview' photo.pk 'thumb' %}" alt="{{ photo.filename }}"></button>
+      <div class="card-body">
+        <h2 class="filename">{{ photo.filename }}</h2>
+        <p class="file-path">{{ photo.source }}/{{ photo.relative_path }}</p>
+        {% include 'catalog/metadata.html' %}
+        {% if photo.companions %}<ul class="companion-list" aria-label="附属文件">{% for member in photo.companions %}<li>{{ member.path }}</li>{% endfor %}</ul>{% endif %}
+        <div class="card-actions"><label><input type="checkbox" name="remove" value="{{ photo.pk }}" {% if photo.pk in selected %}checked{% endif %}> 拟隔离</label><button class="text-button" type="button" data-keep="{{ photo.pk }}">只保留这张</button></div>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+  <div class="panel review-bar">
+    <p data-review-count aria-live="polite">已选 {{ selected|length }} 份拟隔离</p>
+    <div class="review-buttons">
+      {% if allow_whole_group %}<button class="button secondary" type="button" data-isolate-all hidden>整组拟隔离</button>{% endif %}
+      <button class="button" type="submit">保存本组决定</button>
+    </div>
+  </div>
+</form>
+{% if saved and selected %}
+  {% if review_preview_only %}
+    {% if saved.reviewer_id == user.pk %}<div class="operation-actions"><a class="button secondary" href="{% url 'isolation_preview' saved.pk %}">预览隔离批次</a></div>{% endif %}
+  {% elif perms.catalog.approve_photo_operations %}
+    <form method="post" action="{% url 'new_isolation' saved.pk %}" class="operation-actions">
+      {% csrf_token %}<button class="button secondary" type="submit">预览隔离批次</button>
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}
+

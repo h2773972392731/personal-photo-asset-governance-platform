@@ -1,0 +1,41 @@
+services:
+  web:
+    environment:
+      PHOTO_EXERCISE_ROOT: /exercise
+      PHOTO_OPERATION_ROOTS: '{"operations-exercise":{"server":"smbfixture","share":"PhotosOps","library":"library","quarantine":"quarantine"}}'
+    volumes:
+      - "/Users/zhuqy/to-do-project/personal-photo-asset-governance-platform/.local/windows-pilot/batch-exercise/library:/exercise:ro"
+  worker:
+    environment:
+      PHOTO_EXERCISE_ROOT: /exercise
+    volumes:
+      - "/Users/zhuqy/to-do-project/personal-photo-asset-governance-platform/.local/windows-pilot/batch-exercise/library:/exercise:ro"
+  executor:
+    build: .
+    restart: unless-stopped
+    command: [python, manage.py, smb_worker]
+    environment:
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY}
+      PHOTO_EXERCISE_ROOT: /exercise
+      PHOTO_OPERATION_ROOTS: '{"operations-exercise":{"server":"smbfixture","share":"PhotosOps","library":"library","quarantine":"quarantine"}}'
+      POSTGRES_HOST: db
+      POSTGRES_DB: photos
+      POSTGRES_USER: photos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    secrets:
+      - source: exercise_smb
+        target: photo_smb
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      web:
+        condition: service_healthy
+  smbfixture:
+    image: photo-smb-integration-te8wpr-smbfixture
+    restart: unless-stopped
+    volumes:
+      - "/Users/zhuqy/to-do-project/personal-photo-asset-governance-platform/.local/windows-pilot/batch-exercise:/fixture"
+secrets:
+  exercise_smb:
+    file: "/Users/zhuqy/to-do-project/personal-photo-asset-governance-platform/.local/operations-demo/smb.json"

@@ -1,0 +1,19 @@
+services:
+  web:
+    image: photo-smb-integration-te8wpr-web
+    environment:
+      PHOTO_HTTPS: "0"
+  worker:
+    image: photo-smb-integration-te8wpr-worker
+  executor:
+    image: photo-smb-integration-te8wpr-executor
+  nginx:
+    ports: !override
+      - "127.0.0.1:18081:80"
+    volumes: !override
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./catalog/static:/srv/static:ro
+  smbfixture:
+    image: photo-smb-integration-te8wpr-smbfixture
+    volumes:
+      - /Users/zhuqy/to-do-project/personal-photo-asset-governance-platform/.local/operations-demo/source:/fixture

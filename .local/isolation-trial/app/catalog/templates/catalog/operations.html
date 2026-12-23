@@ -1,0 +1,55 @@
+{% extends 'catalog/base.html' %}
+{% block title %}操作批次 · 照片资产治理{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>操作批次</h1><p class="muted">查看隔离、恢复和永久删除的进度与结果。</p></div>{% if exercise_enabled %}<a class="button" href="{% url 'exercise_duplicates' %}">打开演示照片</a>{% endif %}</div>
+{% if finder_trial %}<p class="notice">当前可预览隔离清单。请先在<a href="{% url 'dashboard' %}">盘点总览</a>开始扫描，再到<a href="{% url 'duplicates' %}">重复审核</a>选择要隔离的照片，保存后点击「预览隔离批次」。</p>{% endif %}
+{% if exercise_enabled %}<section class="panel block issues-block">
+  <h2>真实照片 · 只读预览</h2>
+  <ul class="issue-list">
+    {% for review in previews %}<li><strong><a href="{% url 'isolation_preview' review.pk %}">预览 {{ review.removed_ids|length }} 个拟隔离资产</a></strong><span>审核时间 {{ review.updated_at|date:'Y-m-d H:i:s' }}</span></li>
+    {% empty %}<li>先在<a href="{% url 'duplicates' %}">重复审核</a>中保存拟隔离选择，再查看文件清单。</li>{% endfor %}
+  </ul>
+</section>{% endif %}
+<section class="panel block batch-panel">
+  {% if exercise_enabled %}<h2>演示照片 · 文件操作批次</h2>{% endif %}
+  {% if page.object_list %}
+    <aside class="batch-legend muted" aria-label="批次关系说明">
+      <div class="batch-legend-items">
+        <span><code class="batch-connector">→</code> 单个后续批次</span>
+        <span><code class="batch-connector">⋮</code> 同一隔离批次下方还有后续记录</span>
+        <span><code class="batch-connector">■</code> 同一隔离批次的最后一条后续记录</span>
+      </div>
+      <p>状态对应各自的批次。隔离完成表示文件已移入隔离区，恢复完成表示文件已放回原位置，永久删除完成表示该批文件已删除。已取消的批次也会保留在记录中。</p>
+    </aside>
+    <table class="batch-table" aria-label="操作批次及其后续记录">
+      <thead>
+        <tr><th scope="col">隔离批次</th><th scope="col">后续批次</th></tr>
+      </thead>
+      <tbody>
+        {% for batch in page %}
+          <tr>
+            <th scope="row">{% include 'catalog/batch_link.html' with item=batch %}</th>
+            <td>
+              {% if batch.ordered_followups %}
+                <ul class="batch-followups">
+                  {% for followup in batch.ordered_followups %}
+                    <li>
+                      <span class="batch-connector" aria-hidden="true">{% if forloop.first and forloop.last %}→{% elif forloop.last %}■{% else %}⋮{% endif %}</span>
+                      {% include 'catalog/batch_link.html' with item=followup %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <span class="muted batch-no-followups">暂无后续批次</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">当前没有文件操作批次。</p>
+  {% endif %}
+</section>
+{% include 'catalog/pagination.html' with page=page %}
+{% endblock %}

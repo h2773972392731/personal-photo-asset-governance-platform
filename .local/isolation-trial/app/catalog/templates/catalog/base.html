@@ -1,0 +1,40 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}照片资产治理{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'catalog/style.css' %}?v=9">
+  <script src="{% static 'catalog/app.js' %}?v=review4" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark" aria-hidden="true"></span>照片资产治理</a>
+      {% if user.is_authenticated %}
+        {% with current=request.resolver_match.url_name %}
+        <nav aria-label="主导航">
+          <a href="{% url 'dashboard' %}" {% if current == 'dashboard' %}aria-current="page"{% endif %}>盘点总览</a>
+          <a href="{% url 'inventory' %}" {% if current == 'inventory' %}aria-current="page"{% endif %}>照片索引</a>
+          <a href="{% url 'capture_times' %}" {% if current == 'capture_times' %}aria-current="page"{% endif %}>拍摄时间</a>
+          <a href="{% url 'duplicates' %}" {% if current == 'duplicates' or current == 'review_exact' %}aria-current="page"{% endif %}>重复审核</a>
+          <a href="{% url 'issues' %}" {% if current == 'issues' %}aria-current="page"{% endif %}>扫描异常</a>
+          {% if operation_preview_only or exercise_enabled or perms.catalog.approve_photo_operations %}<a href="{% url 'operation_batches' %}" {% if current == 'operation_batches' or current == 'operation_detail' or current == 'isolation_preview' or current == 'exercise_duplicates' or current == 'exercise_review' %}aria-current="page"{% endif %}>操作批次</a>{% endif %}
+          <a href="{% url 'processed' %}" {% if current == 'processed' %}aria-current="page"{% endif %}>已处理照片</a>
+        </nav>
+        {% endwith %}
+        <form method="post" action="{% url 'logout' %}" class="logout">{% csrf_token %}<button class="text-button" type="submit">退出</button></form>
+      {% endif %}
+    </div>
+  </header>
+  <main class="shell content" id="main">
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <dialog id="photo-dialog" class="photo-dialog" aria-label="照片预览">
+    <div class="dialog-bar"><span id="dialog-caption"></span><form method="dialog"><button class="button secondary" value="close">关闭</button></form></div>
+    <img id="dialog-image" alt="">
+  </dialog>
+</body>
+</html>
+
