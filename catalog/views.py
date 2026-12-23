@@ -179,16 +179,7 @@ def change_scan(request, pk, action):
 @require_safe
 def scan_status(request, pk):
     job = get_object_or_404(ScanJob, pk=pk)
-    return JsonResponse(
-        {
-            "status": job.status,
-            "label": job.get_status_display(),
-            "photos_seen": job.photos_seen,
-            "current_path": job.current_path,
-            "hashed_files": job.hashed_files,
-            "duration_ms": job.duration_ms or 0,
-        }
-    )
+    return JsonResponse(job.status_data())
 
 
 def duplicate_source(request, exercise, default=""):

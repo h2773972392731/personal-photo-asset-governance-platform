@@ -1,0 +1,26 @@
+services:
+  api:
+    image: photo-governance-fastapi:local
+    build:
+      context: .
+      dockerfile: fastapi/Dockerfile
+    restart: unless-stopped
+    environment:
+      PHOTO_SECRET_KEY: ${PHOTO_SECRET_KEY:?请在 .env 中设置 PHOTO_SECRET_KEY}
+      PHOTO_ALLOWED_HOSTS: ${PHOTO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      PHOTO_SESSION_COOKIE: ${PHOTO_SESSION_COOKIE:-sessionid}
+      POSTGRES_HOST: db
+      POSTGRES_DB: photos
+      POSTGRES_USER: photos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/healthz', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  nginx:
+    volumes:
+      - ./fastapi/nginx.conf:/etc/nginx/photo-api/api.conf:ro

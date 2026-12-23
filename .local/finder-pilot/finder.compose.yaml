@@ -16,7 +16,7 @@ services:
       PHOTO_LEGACY_QUARANTINES: '["测试照片/隔离区-18082"]'
       PHOTO_FINDER_LINKS: "1"
       PHOTO_EXECUTION_ENABLED: "0"
-      PHOTO_SESSION_COOKIE: finder18082_session
+      PHOTO_SESSION_COOKIE: ${PHOTO_SESSION_COOKIE:-finder18082_session}
       PHOTO_CSRF_COOKIE: finder18082_csrf
     volumes: !override
       - ./catalog:/app/catalog:ro

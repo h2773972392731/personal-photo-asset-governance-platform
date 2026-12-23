@@ -60,6 +60,17 @@ class ScanJob(models.Model):
         )
 
 
+    def status_data(self):
+        return {
+            "status": self.status,
+            "label": self.get_status_display(),
+            "photos_seen": self.photos_seen,
+            "current_path": self.current_path,
+            "hashed_files": self.hashed_files,
+            "duration_ms": self.duration_ms or 0,
+        }
+
+
 class Photo(models.Model):
     class CaptureStatus(models.TextChoices):
         AVAILABLE = "available", "有拍摄时间"
